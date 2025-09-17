@@ -1,0 +1,22 @@
+#ifndef __FILTER_3RDORDER_H__
+#define __FILTER_3RDORDER_H__
+
+#include "biquad.h"
+
+class Filter3rdOrder
+{
+  public:
+    Filter3rdOrder(const tonekids::dsp::SOS& _sos1, const tonekids::dsp::SOS& _sos2, uint32_t _n_samp);
+    virtual ~Filter3rdOrder();
+    virtual void process(float* in, float* out);
+
+  private:
+    Filter3rdOrder();
+    tonekids::dsp::SOS sos1, sos2;
+    tonekids::dsp::Biquad* bq1;
+    tonekids::dsp::Biquad* bq2;
+    float* tmpbuf;
+    uint32_t m_nsamp;
+};
+
+#endif  //#ifndef __FILTER_H__
