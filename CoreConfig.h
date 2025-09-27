@@ -9,24 +9,26 @@
 #define CoreConfig_h
 
 #include <iostream>
+#include <vector>
+#include <functional>
 #include <yaml-cpp/yaml.h>
-#include "core_common.h"
+#include "CoreConfigVals.h"
 
 namespace fmsmoov {
-
-typedef struct {
-    uint32_t device_id;
-    std::string device_name;
-    std::string device_uid;
-} AUDIO_DEVICE;
 
 class CoreConfig {
 public:
     static CoreConfig* get_instance();
+    ~CoreConfig();
+    static void release();
+    void add_changed_callback(const std::function<void()>);
+    void remove_changed_callback(const std::function<void()>);
+    bool is_valid();
+    void set_audio_devices(const AUDIO_DEVICE& dev_info_input, const AUDIO_DEVICE& dev_info_output);
     void get_input_device(AUDIO_DEVICE& _in_dev);
-    void set_input_device(AUDIO_DEVICE& _in_dev);
+    void set_input_device(const AUDIO_DEVICE& _in_dev);
     void get_output_device(AUDIO_DEVICE& _out_dev);
-    void set_output_device(AUDIO_DEVICE& _out_dev);
+    void set_output_device(const AUDIO_DEVICE& _out_dev);
     void set_input_gain_enabled(bool enabled);
     bool get_input_gain_enabled();
     void get_input_gain(std::pair<float, float>& gain);
@@ -71,30 +73,17 @@ public:
     bool get_output_gain_enabled();
     void get_output_gain(std::pair<float, float>& gain);
     void set_output_gain(const std::pair<float, float>& gain);
-    bool load_cfg_from_file(const std::string& filename);
-    bool write_cfg_to_file();
+    bool load(const std::wstring& filename);
+    bool save(const std::wstring& filename = std::wstring());
+    void set(const CORE_CONFIG_VALS& _vals);
+    void get(CORE_CONFIG_VALS& _vals);
+    
 private:
     CoreConfig();
-    std::string cfg_file_name;
+    std::vector <std::function<void()>>* changed_callbacks;
+    bool valid;
+    CORE_CONFIG_VALS vals;
     YAML::Node yaml_node;
-    std::string version;
-    std::string cfg_name;
-    bool enable_input_gain;
-    std::pair<float, float> input_gain;
-    bool enable_input_level;
-    bool enable_stereo_enhance;
-    float stereo_enhance_drive;
-    bool enable_hf_enhance;
-    bool enable_mb_crossover;
-    AGC_PARAMS agc_params;
-    MULTIBAND_PARAMS multiband_params;
-    float clip_level;
-    COMPRESSOR_PARAMS lookahead_limiter_params;
-    bool enable_clipper;
-    bool enable_output_gain;
-    std::pair<float, float> output_gain;
-    AUDIO_DEVICE audio_device_input;
-    AUDIO_DEVICE audio_device_output;
 };
 
 }

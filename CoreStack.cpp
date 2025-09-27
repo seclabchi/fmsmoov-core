@@ -19,7 +19,16 @@ CoreStack* CoreStack::getInstance() {
     return theInstance;
 }
 
+void CoreStack::release() {
+    if (theInstance) {
+        delete theInstance;
+    }
+
+    theInstance = NULL;
+}
+
 CoreStack::CoreStack() {
+    module_map = new std::map<std::string, fmsmoov::ProcessorModule*>();
     module_stack = new std::vector<fmsmoov::ProcessorModule*>();
     first_module = nullptr;
     last_module = nullptr;
@@ -32,6 +41,7 @@ CoreStack::~CoreStack() {
     }
     
     delete module_stack;
+    delete module_map;
 }
 
 void CoreStack::process(float* in_L, float* in_R, float* out_L, float* out_R, uint32_t n_samp) {
@@ -52,11 +62,20 @@ void CoreStack::process(float* in_L, float* in_R, float* out_L, float* out_R, ui
     }
 }
 
-void CoreStack::add_module(ProcessorModule* module) {
+bool CoreStack::add_module(ProcessorModule* module) {
+    uint8_t index = module_stack->size();
+    if (module_map->find(module->get_name()) != module_map->end()) {
+        /*
+        * A module with this name already exists!
+        */
+        return false;
+    }
     module_stack->push_back(module);
     stack_size = module_stack->size();
     first_module = module_stack->at(0);
     last_module = module_stack->at(stack_size-1);
+
+    return true;
 }
 
 bool CoreStack::is_ready() {
@@ -69,4 +88,4 @@ bool CoreStack::is_ready() {
     return true;
 }
 
-}
+} /* fmsmoov */

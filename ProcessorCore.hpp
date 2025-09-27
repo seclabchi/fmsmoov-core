@@ -42,10 +42,20 @@ using namespace std;
 
 class ProcessorCore {
 public:
+    ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _frame_length);
     ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _n_samp, const std::string& _config_filename);
-    bool load_config_from_file(const std::string& filename);
+    virtual ~ProcessorCore();
+    bool load_config(std::wstring& _cfg_file_path);
+    void get_config(CORE_CONFIG_VALS& _vals);
+    void set_config(const CORE_CONFIG_VALS& _vals);
+    void set_audio_devices(const AUDIO_DEVICE& dev_info_input, const AUDIO_DEVICE& dev_info_output);
+    void get_audio_devices(AUDIO_DEVICE& dev_info_input, const AUDIO_DEVICE& dev_info_output);
     bool prepare();
+    bool start();
+    bool stop();
     void process(float* in_L, float* in_R, float* out_L, float* out_R, uint32_t n_samp);
+    void set_master_bypass(bool _master_bypass);
+    bool get_master_bypass();
     void get_main_in_levels(float* lrms, float* rrms, float* lpeak, float* rpeak);
     void get_main_out_levels(float* lrms, float* rrms, float* lpeak, float* rpeak);
     void set_main_in_gain_db(float loggain_l, float loggain_r);
@@ -61,7 +71,6 @@ public:
     void getLookaheadLimiterGainReduction(float* _lookahead_gr);
     void getClipperAction(float* _action_l, float* _action_r);
     void set_bands_enabled(bool _bands_enabled[]);
-    void set_master_bypass(bool _master_bypass);
     void get_agc_settings(AGC_PARAMS& _params);
     bool change_agc_settings(const AGC_PARAMS& _params);
     void get_multiband_settings(MULTIBAND_PARAMS& _params);
@@ -73,17 +82,38 @@ public:
     void get_main_out_gain_db(float* gain_out_db_L, float* gain_out_db_R);
 private:
     ProcessorCore();
-    bool write_config_changes_agc(const AGC_PARAMS& _params);
-    bool write_config_changes_multiband(const MULTIBAND_PARAMS& _params);
+
+    bool config_valid;
+    std::wstring config_file_path;
+
+    void update_config();
+    
+    bool master_bypass;
 
     float f_samp;
     uint32_t n_channels;
     uint32_t n_samp;  //total interleaved L+R samples
-    bool master_bypass;
+    uint32_t frame_length;  //a frame is a pair of L/R samples
+
+    bool write_config_changes_agc(const AGC_PARAMS& _params);
+    bool write_config_changes_multiband(const MULTIBAND_PARAMS& _params);
     
     CoreConfig* core_config;
     CoreStack* core_stack;
     
+    ChannelMap* chan_map_pm_ihpf;
+    ChannelMap* chan_map_pm_lmi;
+    ChannelMap* chan_map_pm_se;
+    ChannelMap* chan_map_pm_2ba;
+    ChannelMap* chan_map_he;
+    ChannelMap* chan_map_5bcross;
+    ChannelMap* chan_map_5bcomp;
+    ChannelMap* chan_map_ll;
+    ChannelMap* chan_map_clip;
+    ChannelMap* chan_map_gmo;
+    ChannelMap* chan_map_flpf;
+    ChannelMap* chan_map_lmo;
+
     ProcModInputHPF* proc_mod_input_hpf;
     ProcModGain* proc_mod_gain_main_in;
     ProcModLevelMeter* proc_mod_level_main_in;
@@ -97,9 +127,6 @@ private:
     ProcModGain* proc_mod_gain_main_out;
     ProcModFinalLPF* proc_mod_final_lpf;
     ProcModLevelMeter* proc_mod_level_main_out;
-
-    LogLinConverter* m_loglin;
-    LogLinConverter* m_linlog;
     
 };
 
