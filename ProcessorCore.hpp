@@ -28,7 +28,6 @@
 #include "ProcModClipper.hpp"
 #include "ProcModFinalLPF.hpp"
 
-
 /*
  * Define this to enable core debugging.  Right now it just bypasses the core entirely, so not
  * sure about putting this here.
@@ -43,7 +42,6 @@ using namespace std;
 class ProcessorCore {
 public:
     ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _frame_length);
-    ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _n_samp, const std::string& _config_filename);
     virtual ~ProcessorCore();
     bool load_config(std::wstring& _cfg_file_path);
     void get_config(CORE_CONFIG_VALS& _vals);
@@ -53,7 +51,9 @@ public:
     bool prepare();
     bool start();
     bool stop();
+    void set_packet_frame_length(uint32_t _frame_len);
     void process(float* in_L, float* in_R, float* out_L, float* out_R, uint32_t n_samp);
+    void process(float* in, float* out);
     void set_master_bypass(bool _master_bypass);
     bool get_master_bypass();
     void get_main_in_levels(float* lrms, float* rrms, float* lpeak, float* rpeak);
@@ -82,6 +82,7 @@ public:
     void get_main_out_gain_db(float* gain_out_db_L, float* gain_out_db_R);
 private:
     ProcessorCore();
+    ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _n_samp, const std::string& _config_filename);
 
     bool config_valid;
     std::wstring config_file_path;
@@ -92,7 +93,6 @@ private:
 
     float f_samp;
     uint32_t n_channels;
-    uint32_t n_samp;  //total interleaved L+R samples
     uint32_t frame_length;  //a frame is a pair of L/R samples
 
     bool write_config_changes_agc(const AGC_PARAMS& _params);

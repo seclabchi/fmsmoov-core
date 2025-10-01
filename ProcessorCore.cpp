@@ -15,7 +15,7 @@ using namespace fmsmoov;
 using namespace std;
 
 /* n_samp is number of samples PER CHANNEL */
-ProcessorCore::ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _n_samp, const std::string& _config_filename) : f_samp(_f_samp), n_channels(_n_channels), n_samp(_n_samp) {
+ProcessorCore::ProcessorCore(uint32_t _f_samp, uint32_t _n_channels, uint32_t _frame_length, const std::string& _config_filename) : f_samp(_f_samp), n_channels(_n_channels), frame_length(_frame_length) {
     throw std::domain_error("Deprecated constructor");
 }
 
@@ -173,49 +173,49 @@ bool ProcessorCore::prepare() {
         return false;
     }
 
-    proc_mod_gain_main_in = new ProcModGain("GAIN_MAIN_IN", f_samp, n_channels, n_samp);
+    proc_mod_gain_main_in = new ProcModGain("GAIN_MAIN_IN", f_samp, n_channels, frame_length);
     proc_mod_gain_main_in->init(core_config, nullptr, nullptr);
     core_stack->add_module(proc_mod_gain_main_in);
 
     ChannelMap* chan_map_pm_ihpf = new ChannelMap();
     chan_map_pm_ihpf->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_pm_ihpf->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_input_hpf = new ProcModInputHPF("INPUT_HPF", f_samp, n_channels, n_samp);
+    proc_mod_input_hpf = new ProcModInputHPF("INPUT_HPF", f_samp, n_channels, frame_length);
     proc_mod_input_hpf->init(core_config, proc_mod_gain_main_in, chan_map_pm_ihpf);
     core_stack->add_module(proc_mod_input_hpf);
 
     ChannelMap* chan_map_pm_lmi = new ChannelMap();
     chan_map_pm_lmi->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_pm_lmi->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_level_main_in = new ProcModLevelMeter("LEVEL_MAIN_IN", f_samp, n_channels, n_samp);
+    proc_mod_level_main_in = new ProcModLevelMeter("LEVEL_MAIN_IN", f_samp, n_channels, frame_length);
     proc_mod_level_main_in->init(core_config, proc_mod_input_hpf, chan_map_pm_lmi);
     core_stack->add_module(proc_mod_level_main_in);
 
     ChannelMap* chan_map_pm_se = new ChannelMap();
     chan_map_pm_se->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_pm_se->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_stereo_enhance = new ProcModStereoEnhance("STEREO_ENHANCE", f_samp, n_channels, n_samp);
+    proc_mod_stereo_enhance = new ProcModStereoEnhance("STEREO_ENHANCE", f_samp, n_channels, frame_length);
     proc_mod_stereo_enhance->init(core_config, proc_mod_level_main_in, chan_map_pm_se);
     core_stack->add_module(proc_mod_stereo_enhance);
 
     ChannelMap* chan_map_pm_2ba = new ChannelMap();
     chan_map_pm_2ba->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_pm_2ba->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_2band_agc = new ProcMod2BandAGC("2BAND_AGC", f_samp, n_channels, n_samp);
+    proc_mod_2band_agc = new ProcMod2BandAGC("2BAND_AGC", f_samp, n_channels, frame_length);
     proc_mod_2band_agc->init(core_config, proc_mod_stereo_enhance, chan_map_pm_2ba);
     core_stack->add_module(proc_mod_2band_agc);
 
     ChannelMap* chan_map_he = new ChannelMap();
     chan_map_he->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_he->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_hf_enhance = new ProcModHFEnhance("HF_ENHANCE", f_samp, n_channels, n_samp);
+    proc_mod_hf_enhance = new ProcModHFEnhance("HF_ENHANCE", f_samp, n_channels, frame_length);
     proc_mod_hf_enhance->init(core_config, proc_mod_2band_agc, chan_map_he);
     core_stack->add_module(proc_mod_hf_enhance);
 
     ChannelMap* chan_map_5bcross = new ChannelMap();
     chan_map_5bcross->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_5bcross->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_5b_crossover = new ProcMod5bandCrossover("5BAND_CROSSOVER", f_samp, n_channels, n_samp);
+    proc_mod_5b_crossover = new ProcMod5bandCrossover("5BAND_CROSSOVER", f_samp, n_channels, frame_length);
     proc_mod_5b_crossover->init(core_config, proc_mod_hf_enhance, chan_map_5bcross);
     core_stack->add_module(proc_mod_5b_crossover);
 
@@ -232,42 +232,42 @@ bool ProcessorCore::prepare() {
     chan_map_5bcomp->the_map.push_back(CHANNEL_MAP_ELEMENT{ 9, 9, "IN_B4_R" });
     chan_map_5bcomp->the_map.push_back(CHANNEL_MAP_ELEMENT{ 10, 10, "IN_B5_L" });
     chan_map_5bcomp->the_map.push_back(CHANNEL_MAP_ELEMENT{ 11, 11, "IN_B5_R" });
-    proc_mod_5b_compressor = new ProcMod5bandCompressor("5BAND_COMPRESSOR", f_samp, n_channels, n_samp);
+    proc_mod_5b_compressor = new ProcMod5bandCompressor("5BAND_COMPRESSOR", f_samp, n_channels, frame_length);
     proc_mod_5b_compressor->init(core_config, proc_mod_5b_crossover, chan_map_5bcomp);
     core_stack->add_module(proc_mod_5b_compressor);
 
     ChannelMap* chan_map_ll = new ChannelMap();
     chan_map_ll->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_ll->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_lookahead_limiter = new ProcModLookaheadLimiter("LOOKAHEAD_LIMITER", f_samp, n_channels, n_samp);
+    proc_mod_lookahead_limiter = new ProcModLookaheadLimiter("LOOKAHEAD_LIMITER", f_samp, n_channels, frame_length);
     proc_mod_lookahead_limiter->init(core_config, proc_mod_5b_compressor, chan_map_ll);
     core_stack->add_module(proc_mod_lookahead_limiter);
 
     ChannelMap* chan_map_clip = new ChannelMap();
     chan_map_clip->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_clip->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_clipper = new ProcModClipper("CLIPPER", f_samp, n_channels, n_samp);
+    proc_mod_clipper = new ProcModClipper("CLIPPER", f_samp, n_channels, frame_length);
     proc_mod_clipper->init(core_config, proc_mod_lookahead_limiter, chan_map_clip);
     core_stack->add_module(proc_mod_clipper);
 
     ChannelMap* chan_map_gmo = new ChannelMap();
     chan_map_gmo->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_gmo->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_gain_main_out = new ProcModGain("GAIN_MAIN_OUT", f_samp, n_channels, n_samp);
+    proc_mod_gain_main_out = new ProcModGain("GAIN_MAIN_OUT", f_samp, n_channels, frame_length);
     proc_mod_gain_main_out->init(core_config, proc_mod_clipper, chan_map_gmo);
     core_stack->add_module(proc_mod_gain_main_out);
 
     ChannelMap* chan_map_flpf = new ChannelMap();
     chan_map_flpf->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_flpf->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_final_lpf = new ProcModFinalLPF("FINAL_LPF", f_samp, n_channels, n_samp);
+    proc_mod_final_lpf = new ProcModFinalLPF("FINAL_LPF", f_samp, n_channels, frame_length);
     proc_mod_final_lpf->init(core_config, proc_mod_gain_main_out, chan_map_flpf);
     core_stack->add_module(proc_mod_final_lpf);
 
     ChannelMap* chan_map_lmo = new ChannelMap();
     chan_map_lmo->the_map.push_back(CHANNEL_MAP_ELEMENT{ 0, 0, "IN_L" });
     chan_map_lmo->the_map.push_back(CHANNEL_MAP_ELEMENT{ 1, 1, "IN_R" });
-    proc_mod_level_main_out = new ProcModLevelMeter("LEVEL_MAIN_OUT", f_samp, n_channels, n_samp);
+    proc_mod_level_main_out = new ProcModLevelMeter("LEVEL_MAIN_OUT", f_samp, n_channels, frame_length);
     proc_mod_level_main_out->init(core_config, proc_mod_final_lpf, chan_map_lmo);
     core_stack->add_module(proc_mod_level_main_out);
     
@@ -281,6 +281,14 @@ bool ProcessorCore::start() {
 
 bool ProcessorCore::stop() {
     return false;
+}
+
+void ProcessorCore::set_packet_frame_length(uint32_t _frame_len) {
+    if (frame_length != _frame_len) {
+        //need to reinitialize all buffers with the new frame length
+        frame_length = _frame_len;
+        this->prepare();
+    }
 }
 
 bool ProcessorCore::load_config(std::wstring& _cfg_file_path) {
@@ -346,6 +354,14 @@ void ProcessorCore::process(float* in_L, float* in_R, float* out_L, float* out_R
     
     core_stack->process(in_L, in_R, out_L, out_R, n_samp);
     
+}
+
+void ProcessorCore::process(float* out, float* in) {
+    if (!(in && out)) {
+        throw std::runtime_error("Passing NULL pointers to core processor.");
+    }
+
+    memcpy(out, in, frame_length * n_channels * sizeof(float));
 }
 
 void ProcessorCore::get_main_in_levels(float* lrms, float* rrms, float* lpeak, float* rpeak) {

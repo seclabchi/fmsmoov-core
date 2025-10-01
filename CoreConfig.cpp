@@ -545,6 +545,7 @@ bool CoreConfig::load(const std::wstring &filename) {
         cfg_file_stream.open(vals.cfg_file_path);
         if(cfg_file_stream.fail()) {
             std::cerr << "Can't open config file for reasons..." << strerror(errno) << std::endl;
+            throw std::ios_base::failure("Can't open config file.");
         }
         else {
             std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
@@ -862,7 +863,7 @@ bool CoreConfig::load(const std::wstring &filename) {
         cfg_file_stream.close();
     }
     catch(const std::exception& ex) {
-        std::cout << "CONFIG FILE READ FAILED: " << ex.what() << std::endl;
+        std::cerr << "CONFIG FILE READ FAILED: " << ex.what() << std::endl;
         cfg_file_stream.close();
         return false;
     }
